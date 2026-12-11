@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Longevity platform board</title>
+<script>try{var savedTheme=localStorage.getItem("longevity-theme");}catch(e){}document.documentElement.dataset.theme=savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");</script>
+<style>
+  :root {
+    --bg: #ffffff; --bg-2: #f5f5f7; --surface: #ffffff; --ink: #1d1d1f; --ink-2: #6e6e73; --ink-3: #a1a1a6;
+    --line: #d2d2d7; --hair: rgba(0, 0, 0, 0.08); --fill: #ececf0; --thumb: #ffffff; --solid: #1d1d1f; --on-solid: #ffffff;
+    --glass: rgba(255, 255, 255, 0.78); --danger: #d70015; --focus: #0071e3;
+    --i: #0071e3; --i-bg: #e6f0fd; --i-ink: #0058b9; --s: #f08c00; --s-bg: #fdf0db; --s-ink: #9a5300; --t: #a550e0; --t-bg: #f2e9fc; --t-ink: #6d34b8;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.03); --lift: 0 6px 18px rgba(0, 0, 0, 0.09);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+  }
+  :root[data-theme=dark] {
+    --bg: #000000; --bg-2: #111113; --surface: #1d1d1f; --ink: #f5f5f7; --ink-2: #a1a1a6; --ink-3: #6e6e73;
+    --line: #424245; --hair: rgba(255, 255, 255, 0.1); --fill: #2a2a2d; --thumb: #636366; --solid: #f5f5f7; --on-solid: #000000;
+    --glass: rgba(0, 0, 0, 0.72); --danger: #ff453a; --focus: #2997ff;
+    --i: #2997ff; --i-bg: rgba(41, 151, 255, 0.18); --i-ink: #74b9ff; --s: #ff9f0a; --s-bg: rgba(255, 159, 10, 0.18); --s-ink: #ffb84d; --t: #bf5af2; --t-bg: rgba(191, 90, 242, 0.2); --t-ink: #d9a4f8;
+    --shadow: 0 0 0 1px rgba(255, 255, 255, 0.06); --lift: 0 0 0 1px rgba(255, 255, 255, 0.16);
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; } html[data-theme=dark] { color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.47 var(--font); -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .wrap { max-width: 1560px; margin: 0 auto; padding: 0 32px; }
+  .grow { flex: 1 1 0; }
+
+  .nav { border-bottom: 1px solid var(--hair); }
+  .nav-in { height: 52px; display: flex; align-items: center; gap: 8px; }
+  .brand { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+  .hero { padding-top: 88px; padding-bottom: 48px; }
+  h1 { font-size: clamp(40px, 6.2vw, 76px); font-weight: 600; line-height: 1.04; letter-spacing: -0.032em; margin: 0; text-wrap: balance; }
+
+  .btn { height: 34px; padding: 0 16px; border: 0; border-radius: 980px; background: var(--fill); cursor: pointer; font-size: 13.5px; font-weight: 500; white-space: nowrap; }
+  .btn:hover { filter: brightness(0.96); }
+  .btn.pri { background: var(--solid); color: var(--on-solid); }
+  .btn.pri:hover { filter: none; opacity: 0.86; }
+  .btn.quiet { background: none; color: var(--ink-2); padding: 0 10px; }
+  .btn.quiet:hover { color: var(--ink); filter: none; }
+  .btn.del { background: none; color: var(--danger); padding: 0 4px; }
+
+  .bar { position: sticky; top: 0; z-index: 10; background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+    border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+  .bar .wrap { padding-top: 12px; padding-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pill { height: 32px; padding: 0 14px; border: 0; border-radius: 980px; background: var(--fill); cursor: pointer; font-size: 13.5px; white-space: nowrap; }
+  .pill:hover { filter: brightness(0.96); }
+  .pill[aria-pressed=true] { background: var(--solid); color: var(--on-solid); filter: none; }
+  .seg { display: inline-flex; background: var(--fill); border-radius: 9px; padding: 2px; }
+  .seg button { height: 30px; min-width: 38px; padding: 0 12px; border: 0; border-radius: 7px; background: none; cursor: pointer; font-size: 13px; }
+  .seg button[aria-pressed=true] { background: var(--thumb); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14); font-weight: 600; }
+  .lbl { font-size: 12px; color: var(--ink-2); margin: 0 -2px 0 6px; }
+  .lbl:first-child { margin-left: 0; }
+  #q { flex: 1 1 200px; min-width: 160px; max-width: 320px; height: 34px; padding: 0 13px; border: 0; border-radius: 10px; background: var(--fill); }
+  #q::placeholder { color: var(--ink-2); }
+
+  main { padding-bottom: 88px; }
+  .lane { padding-top: 60px; }
+  .lane-h { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 20px; }
+  .lane-t { flex: 1; min-width: 0; }
+  .lane-t h2 { font-size: clamp(24px, 2.6vw, 32px); font-weight: 600; letter-spacing: -0.022em; line-height: 1.15; margin: 0 0 5px; }
+  .lane-t p { margin: 0; color: var(--ink-2); font-size: 15px; }
+  .cols { display: flex; gap: 14px; overflow-x: auto; padding: 2px 2px 16px; scroll-snap-type: x proximity; align-items: flex-start; }
+  .col { flex: 0 0 288px; background: var(--bg-2); border-radius: 18px; padding: 16px 12px 8px; scroll-snap-align: start; }
+  .col.over { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .col-h { display: flex; gap: 8px; align-items: baseline; padding: 0 4px; }
+  .num { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .col-h h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.012em; line-height: 1.25; margin: 0; flex: 1; text-wrap: balance; }
+  .cnt { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .mix { display: flex; height: 3px; border-radius: 2px; overflow: hidden; margin: 12px 4px 12px; gap: 2px; }
+  .mix span { display: block; min-width: 0; border-radius: 2px; }
+  .mix .i { background: var(--i); } .mix .s { background: var(--s); } .mix .t { background: var(--t); }
+  .cards { display: flex; flex-direction: column; gap: 8px; min-height: 12px; }
+  .card { background: var(--surface); border-radius: 12px; padding: 11px 12px 10px; cursor: grab; box-shadow: var(--shadow); }
+  .card:hover { box-shadow: var(--shadow), var(--lift); }
+  .card.drag { opacity: 0.35; }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .tag { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; padding: 2px 7px; border-radius: 6px; }
+  .tag.i { background: var(--i-bg); color: var(--i-ink); }
+  .tag.s { background: var(--s-bg); color: var(--s-ink); }
+  .tag.t { background: var(--t-bg); color: var(--t-ink); }
+  .ph { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; color: var(--ink-2); }
+  .ph i { width: 5px; height: 5px; border-radius: 50%; background: var(--line); display: block; }
+  .ph i.on { background: var(--ink); }
+  .ph span { margin-left: 4px; }
+  .card-t { font-size: 14.5px; font-weight: 500; line-height: 1.33; letter-spacing: -0.006em; margin: 10px 0 5px; }
+  .card-m { font-size: 12px; color: var(--ink-2); }
+  .add { width: 100%; margin-top: 6px; height: 34px; border: 0; border-radius: 10px; background: none; color: var(--ink-2); cursor: pointer; font-size: 13px; }
+  .add::before { content: "+ "; }
+  .add:hover { background: var(--fill); color: var(--ink); }
+  .none { padding: 72px 0; color: var(--ink-2); text-align: center; }
+
+  footer { border-top: 1px solid var(--hair); color: var(--ink-2); font-size: 12.5px; }
+  footer.wrap { padding-top: 24px; padding-bottom: 40px; }
+  .key { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+
+  dialog { border: 0; border-radius: 20px; padding: 0; background: var(--surface); color: var(--ink); width: min(440px, calc(100vw - 32px)); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28); }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.42); }
+  dialog form { padding: 26px; display: grid; gap: 14px; }
+  dialog h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 2px; }
+  dialog label { display: grid; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+  dialog input, dialog select { height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--fill); color: var(--ink); width: 100%; font-size: 15px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .err { color: var(--danger); font-size: 13px; margin: -6px 0 0; }
+  .err:empty { display: none; }
+  .acts { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+
+  @media (max-width: 600px) {
+    .wrap { padding: 0 18px; }
+    .hero { padding-top: 52px; padding-bottom: 30px; }
+    .bar { position: static; }
+    .lane { padding-top: 44px; }
+    .lane-h { flex-direction: column; align-items: flex-start; gap: 10px; }
+    .col { flex-basis: 84vw; }
+  }
+  @media (prefers-reduced-motion: no-preference) { .card { transition: box-shadow 0.18s; } .btn, .pill { transition: opacity 0.15s, filter 0.15s; } }
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Board">
+  <div class="wrap nav-in">
+    <span class="brand">Longevity</span>
+    <span class="grow"></span>
+    <button class="btn quiet" id="theme">Dark mode</button>
+    <button class="btn pri" id="export">Export Markdown</button>
+  </div>
+</nav>
+<header class="wrap hero">
+  <h1>Longevity platform board</h1>
+</header>
+
+<div class="bar">
+  <div class="wrap">
+    <div class="row" id="areas" role="group" aria-label="Filter by area"></div>
+    <div class="row">
+      <span class="lbl">Type</span>
+      <div class="seg" id="f-type" role="group" aria-label="Filter by type">
+        <button data-v="all" aria-pressed="true">All</button><button data-v="i" aria-pressed="false">Info</button><button data-v="s" aria-pressed="false">Service</button><button data-v="t" aria-pressed="false">Tool</button>
+      </div>
+      <span class="lbl">Phase</span>
+      <div class="seg" id="f-phase" role="group" aria-label="Filter by launch phase">
+        <button data-v="all" aria-pressed="true">All</button><button data-v="1" aria-pressed="false">1</button><button data-v="2" aria-pressed="false">2</button><button data-v="3" aria-pressed="false">3</button>
+      </div>
+      <input type="search" id="q" placeholder="Search menopause, sauna, calculator" aria-label="Search cards">
+      <span class="grow"></span>
+      <button class="btn quiet" id="reset">Reset board</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap" id="main"></main>
+
+<footer class="wrap">
+  <div class="key">
+    <span><span class="tag i">INFO</span> content to publish</span>
+    <span><span class="tag s">SERVICE</span> something to book, buy or join</span>
+    <span><span class="tag t">TOOL</span> calculator, quiz or finder</span>
+    <span>Phase 1 is launch, phase 2 is growth, phase 3 needs licensed partners or scale.</span>
+  </div>
+  <p>Click a card to edit it, or drag it to another category. Changes are saved in this browser only. Lab tests, prescriptions and therapies need licensed providers and local regulatory review before launch.</p>
+</footer>
+
+<dialog id="dlg">
+  <form id="f" novalidate>
+    <h2 id="f-h">Edit card</h2>
+    <label>Title<input id="f-title" maxlength="90" autocomplete="off"></label>
+    <p class="err" id="f-err" role="alert"></p>
+    <div class="two">
+      <label>Type<select id="f-k"></select></label>
+      <label>Launch phase<select id="f-p"><option value="1">Phase 1</option><option value="2">Phase 2</option><option value="3">Phase 3</option></select></label>
+    </div>
+    <label>How it earns<select id="f-m"></select></label>
+    <label>Category<select id="f-col"></select></label>
+    <div class="acts">
+      <button type="button" class="btn del" id="f-del">Delete card</button>
+      <span class="grow"></span>
+      <button type="button" class="btn" id="f-cancel">Cancel</button>
+      <button type="submit" class="btn pri">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="cdlg">
+  <form id="cf" novalidate>
+    <h2>Add category</h2>
+    <label>Name<input id="cf-name" maxlength="60" autocomplete="off" placeholder="Pain and recovery"></label>
+    <p class="err" id="cf-err" role="alert"></p>
+    <div class="acts">
+      <span class="grow"></span>
+      <button type="button" class="btn" id="cf-cancel">Cancel</button>
+      <button type="submit" class="btn pri">Add category</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const TYPES = { i: "Info", s: "Service", t: "Tool" };
+const MODELS = { seo: "SEO pillar", hub: "Content hub", res: "Research hub", lead: "Lead magnet", eng: "Engagement", aff: "Affiliate",
+  shop: "E-commerce", book: "Booking fee", sub: "Subscription", mem: "Membership", dir: "Directory listing", ref: "Referral fee" };
+
+const SEED = [
+  ["Daily foundations", "Habits that drive most of the benefit. Mostly content, and where search traffic lands.", [
+    ["Nutrition and diet", ["Longevity diets compared|i|seo|1", "Protein needs by age|i|seo|1", "Fasting and time-restricted eating|i|hub|1", "Ultra-processed food and sugar|i|hub|2", "Protein and calorie calculator|t|lead|1", "Personalized meal plans|s|sub|2", "Dietitian consults|s|book|2", "Healthy meal delivery partners|s|aff|3"]],
+    ["Supplements", ["Supplement evidence database|i|seo|1", "Vitamin D, omega-3 and magnesium basics|i|hub|1", "NAD boosters: what trials show|i|res|2", "Safety and drug interactions|i|hub|1", "Interaction checker|t|lead|2", "Third-party tested shop|s|shop|2", "Stack review with a pharmacist|s|book|3"]],
+    ["Exercise and movement", ["Strength training for healthy aging|i|seo|1", "Cardio fitness and VO2 max|i|seo|1", "Zone 2 and interval training|i|hub|1", "Mobility, balance and flexibility|i|hub|2", "Fitness age estimator|t|lead|1", "Training programs by age|s|sub|2", "Coach and trainer booking|s|book|2"]],
+    ["Sleep and circadian health", ["How sleep changes with age|i|seo|1", "Circadian rhythm and light|i|hub|1", "Insomnia and sleep apnea basics|i|seo|2", "Sleep quality quiz|t|lead|1", "Sleep coaching program|s|sub|2", "Sleep study referrals|s|ref|3"]],
+    ["Stress and mental wellbeing", ["Chronic stress and aging|i|seo|1", "Meditation and breathwork guides|i|hub|1", "Depression and anxiety in later life|i|hub|2", "Stress check-in|t|eng|2", "Guided meditation programs|s|sub|2", "Therapy and counseling referrals|s|ref|3"]],
+    ["Weight and body composition", ["Body fat, muscle and healthy weight|i|seo|1", "GLP-1 medicines explained|i|res|1", "Body composition calculator|t|lead|2", "Weight management programs|s|sub|2", "Body composition scan booking|s|book|3"]],
+    ["Alcohol, tobacco and substances", ["Alcohol and lifespan|i|seo|1", "Quitting smoking and vaping|i|hub|2", "Drink tracker|t|eng|3", "Quit programs|s|sub|3", "Addiction support referrals|s|ref|3"]]
+  ]],
+  ["Body systems", "Organ by organ. Lets visitors enter through the concern they already have.", [
+    ["Heart and metabolic health", ["Blood pressure and cholesterol|i|seo|1", "Blood sugar and insulin resistance|i|seo|1", "Fatty liver and kidney health|i|hub|2", "Heart risk calculator|t|lead|2", "Glucose monitoring programs|s|sub|2", "Cardiology referrals|s|ref|3"]],
+    ["Brain and cognitive health", ["Dementia risk reduction|i|seo|1", "Brain training: what works|i|res|2", "Stroke prevention|i|hub|2", "Memory self-check|t|lead|2", "Brain health programs|s|sub|3", "Memory clinic referrals|s|ref|3"]],
+    ["Women's health and menopause", ["Perimenopause and menopause guide|i|seo|1", "Hormone therapy: benefits and risks|i|res|1", "Fertility and ovarian aging|i|hub|2", "Symptom tracker|t|eng|2", "Menopause specialist consults|s|book|2", "Hormone panels|s|book|2"]],
+    ["Men's health and hormones", ["Testosterone and male aging|i|seo|1", "Prostate health|i|hub|2", "Sexual health over time|i|hub|2", "Hormone panels|s|book|2", "Men's health consults|s|book|3"]],
+    ["Muscle, bone and joints", ["Preventing muscle loss|i|seo|1", "Osteoporosis and bone density|i|seo|1", "Joint health and arthritis|i|hub|2", "Fracture risk check|t|lead|3", "Bone density scan booking|s|book|2", "Physiotherapy booking|s|book|3"]],
+    ["Gut and microbiome", ["Fiber, fermented foods and probiotics|i|hub|1", "Microbiome and aging|i|seo|2", "Microbiome test kits|s|aff|2", "Gut health programs|s|sub|3"]],
+    ["Immune health and inflammation", ["Chronic inflammation explained|i|seo|1", "Adult vaccine guide|i|hub|2", "Vaccine schedule checker|t|eng|3", "Inflammation marker tests|s|book|2", "Vaccination booking|s|book|3"]],
+    ["Cancer prevention", ["Lifestyle and cancer risk|i|seo|1", "Screening by age and sex|i|seo|1", "Multi-cancer blood tests: the evidence|i|res|2", "Screening planner|t|lead|2", "Screening package booking|s|book|2"]],
+    ["Skin, hair and aesthetics", ["Skin aging science|i|seo|1", "Sun protection|i|hub|1", "Hair loss and greying|i|hub|2", "Cosmetic procedures compared|i|res|2", "Skincare shop|s|shop|2", "Dermatology and aesthetic clinic directory|s|dir|2"]],
+    ["Eyes, ears and teeth", ["Hearing loss and dementia link|i|seo|2", "Vision changes with age|i|hub|2", "Oral health and heart disease|i|hub|2", "Online hearing check|t|lead|3", "Eye, hearing and dental booking|s|book|3"]]
+  ]],
+  ["Measure and track", "Data that personalizes everything else. Strong service revenue from day one.", [
+    ["Biomarkers and lab testing", ["Blood biomarker wiki|i|seo|1", "Optimal versus normal ranges|i|seo|1", "How often to test|i|hub|1", "Results interpreter|t|lead|2", "At-home test kits|s|aff|1", "Lab panel booking|s|book|1", "Results review with a doctor|s|book|2"]],
+    ["Biological age and genetics", ["Epigenetic clocks explained|i|seo|1", "Genetic risk and family history|i|hub|2", "Biological age estimator|t|lead|1", "Biological age test kits|s|aff|2", "DNA testing|s|aff|2", "Genetic counseling|s|book|3"]],
+    ["Screening and imaging", ["Full-body MRI pros and cons|i|res|1", "Heart calcium scoring|i|hub|2", "Bone and body scans explained|i|hub|2", "Imaging booking|s|book|2", "Annual health check-up packages|s|book|2"]],
+    ["Wearables and health tech", ["Wearable reviews|i|seo|1", "Understanding heart rate variability|i|hub|1", "AI health tools and privacy|i|res|2", "Device comparison finder|t|lead|2", "Device shop|s|aff|1", "Data sync dashboard|t|mem|3", "Personal health score|t|mem|3"]]
+  ]],
+  ["Medical and advanced care", "Highest value and highest risk. Evidence ratings and licensed partners matter most here.", [
+    ["Preventive and longevity medicine", ["What longevity clinics do|i|seo|1", "Choosing a longevity doctor|i|hub|1", "Clinic finder and reviews|t|dir|1", "Telehealth consults|s|book|2", "Executive health programs|s|ref|3"]],
+    ["Longevity drugs", ["Rapamycin, metformin and GLP-1: what trials show|i|res|1", "Risks of off-label use|i|hub|1", "Clinical trial tracker|t|eng|2", "Prescriber consults|s|book|3", "Medication monitoring|s|sub|3"]],
+    ["Emerging therapies", ["Senolytics|i|res|2", "Stem cell and exosome therapy|i|res|2", "Peptides|i|res|2", "Gene and cell therapy|i|res|3", "Plasma exchange|i|res|3", "Evidence-rated provider directory|s|dir|3", "Clinical trial matching|s|ref|3"]],
+    ["Recovery and biohacking", ["Sauna and heat therapy|i|seo|1", "Cold exposure|i|seo|1", "Red light therapy|i|hub|2", "Hyperbaric oxygen|i|res|2", "IV drips: what the evidence says|i|res|2", "Studio and spa directory|s|dir|2", "Home equipment shop|s|aff|2"]],
+    ["Traditional and integrative medicine", ["Thai, Chinese and Ayurvedic medicine|i|seo|2", "Herbal evidence and safety|i|res|2", "Yoga, tai chi and qigong|i|hub|2", "Practitioner directory|s|dir|3", "Integrative clinic booking|s|book|3"]]
+  ]],
+  ["Life and environment", "The context around health: where and how people live as they age.", [
+    ["Environment and home", ["Air quality and pollution|i|seo|1", "Water quality|i|hub|2", "Plastics and household toxins|i|hub|2", "Local air quality lookup|t|eng|2", "Purifier and filter shop|s|aff|2", "Home air and water testing|s|book|3"]],
+    ["Social connection and purpose", ["Loneliness and lifespan|i|seo|1", "Lessons from long-lived communities|i|seo|1", "Purpose and meaning|i|hub|2", "Local groups and clubs|s|dir|3", "Life coaching|s|book|3"]],
+    ["Healthy aging and elder care", ["Aging in place|i|seo|2", "Fall-proofing the home|i|hub|2", "Caregiver guides|i|hub|2", "Fall risk self-check|t|lead|3", "Home care finder|s|dir|3", "Senior living directory|s|dir|3"]],
+    ["Work, money and planning", ["Financing a 100-year life|i|seo|2", "Health and long-term care insurance|i|hub|2", "Advance care planning|i|hub|3", "Longevity cost calculator|t|lead|2", "Insurance comparison|s|aff|3", "Financial planner referrals|s|ref|3"]],
+    ["Travel and retreats", ["Medical tourism guide|i|seo|2", "Choosing a wellness retreat|i|hub|2", "Retreat booking|s|book|3", "Clinic travel packages|s|ref|3"]]
+  ]],
+  ["Learn and belong", "Reasons to come back: fresh science, structured learning and other people.", [
+    ["Science and research", ["Hallmarks of aging|i|seo|1", "Study summaries and news|i|res|1", "Myth busting|i|hub|1", "Glossary|i|seo|1", "Weekly newsletter|s|lead|1", "Ask an expert|s|mem|2"]],
+    ["Courses and education", ["Beginner roadmap|i|seo|1", "Book and podcast guide|i|hub|2", "Online courses|s|shop|2", "Live webinars|s|mem|2", "Training for health professionals|s|shop|3"]],
+    ["Community and membership", ["Member stories|i|hub|2", "Member forum|s|mem|2", "Group challenges|s|eng|2", "Membership tiers|s|mem|2", "Events and meetups|s|shop|3"]],
+    ["Personalized programs", ["How a personal plan is built|i|hub|1", "Health questionnaire|t|lead|1", "Longevity protocol builder|t|eng|2", "Personal longevity plan|s|sub|2", "Health coaching|s|sub|2", "Concierge membership|s|mem|3"]]
+  ]]
+];
+
+const KEY = "longevity-board-v2";
+function seed() {
+  let n = 0;
+  return { areas: SEED.map((a, ai) => ({ id: "a" + ai, name: a[0], note: a[1], color: "var(--a" + (ai + 1) + ")",
+    cols: a[2].map(c => ({ id: "c" + (++n), name: c[0], cards: c[1].map(s => { const p = s.split("|"); return { id: "k" + (++n), t: p[0], k: p[1], m: p[2], p: Number(p[3]) }; }) })) })), seq: n };
+}
+function load() {
+  try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(raw); if (s && Array.isArray(s.areas)) return s; } } catch (e) {}
+  return seed();
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+let state = load();
+const flt = { area: "all", type: "all", phase: "all", q: "" };
+let dragId = null, editing = null, addingTo = null;
+const $ = id => document.getElementById(id);
+const main = $("main");
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function allCols() { return state.areas.flatMap(a => a.cols); }
+function findCard(id) { for (const c of allCols()) { const i = c.cards.findIndex(k => k.id === id); if (i > -1) return { col: c, i, card: c.cards[i] }; } return null; }
+function active() { return flt.type !== "all" || flt.phase !== "all" || flt.q !== ""; }
+function match(k, colName) {
+  if (flt.type !== "all" && k.k !== flt.type) return false;
+  if (flt.phase !== "all" && String(k.p) !== flt.phase) return false;
+  if (!flt.q) return true;
+  return (k.t + " " + colName + " " + TYPES[k.k] + " " + MODELS[k.m]).toLowerCase().includes(flt.q);
+}
+
+function renderAreas() {
+  const box = $("areas"); box.textContent = "";
+  const all = el("button", "pill", "All areas"); all.dataset.v = "all"; all.setAttribute("aria-pressed", flt.area === "all"); box.appendChild(all);
+  state.areas.forEach(a => {
+    const b = el("button", "pill", a.name); b.dataset.v = a.id; b.setAttribute("aria-pressed", flt.area === a.id); box.appendChild(b);
+  });
+}
+
+function render() {
+  main.textContent = "";
+  let num = 0;
+  state.areas.forEach(a => {
+    const lane = el("section", "lane");
+    const lh = el("div", "lane-h"), tx = el("div", "lane-t");
+    tx.appendChild(el("h2", null, a.name)); tx.appendChild(el("p", null, a.note)); lh.appendChild(tx);
+    const addc = el("button", "btn", "Add category"); addc.dataset.addcol = a.id; lh.appendChild(addc);
+    lane.appendChild(lh);
+    const row = el("div", "cols"); let visCols = 0;
+    a.cols.forEach(c => {
+      num++;
+      const vis = c.cards.filter(k => match(k, c.name));
+      if (active() && !vis.length) return;
+      visCols++;
+      const col = el("div", "col"); col.dataset.col = c.id;
+      const ch = el("div", "col-h");
+      ch.appendChild(el("span", "num", String(num).padStart(2, "0")));
+      ch.appendChild(el("h3", null, c.name)); ch.appendChild(el("span", "cnt", String(vis.length)));
+      col.appendChild(ch);
+      const mix = el("div", "mix"); mix.setAttribute("aria-hidden", "true");
+      ["i", "s", "t"].forEach(t => { const n = vis.filter(k => k.k === t).length; if (n) { const s = el("span", t); s.style.flex = n + " 1 0"; mix.appendChild(s); } });
+      col.appendChild(mix);
+      const cards = el("div", "cards");
+      vis.forEach(k => {
+        const card = el("div", "card"); card.draggable = true; card.tabIndex = 0; card.setAttribute("role", "button"); card.dataset.id = k.id;
+        card.setAttribute("aria-label", "Edit " + k.t);
+        const top = el("div", "card-top"); top.appendChild(el("span", "tag " + k.k, TYPES[k.k].toUpperCase()));
+        const ph = el("span", "ph"); for (let i = 1; i <= 3; i++) ph.appendChild(el("i", i <= k.p ? "on" : "")); ph.appendChild(el("span", null, "Phase " + k.p));
+        top.appendChild(ph); card.appendChild(top);
+        card.appendChild(el("div", "card-t", k.t)); card.appendChild(el("div", "card-m", MODELS[k.m] || ""));
+        cards.appendChild(card);
+      });
+      col.appendChild(cards);
+      const add = el("button", "add", "Add card"); add.dataset.add = c.id; col.appendChild(add);
+      row.appendChild(col);
+    });
+    if ((flt.area === "all" || flt.area === a.id) && (visCols || !active())) { lane.appendChild(row); main.appendChild(lane); }
+  });
+  if (active() && !main.querySelector(".card")) main.appendChild(el("p", "none", "No cards match. Try a different search or filter."));
+}
+
+function seg(id, key) {
+  $(id).addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    flt[key] = b.dataset.v;
+    $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    render();
+  });
+}
+seg("f-type", "type"); seg("f-phase", "phase"); seg("areas", "area");
+$("q").addEventListener("input", e => { flt.q = e.target.value.trim().toLowerCase(); render(); });
+
+const dlg = $("dlg"), cdlg = $("cdlg");
+Object.keys(TYPES).forEach(k => $("f-k").appendChild(new Option(TYPES[k], k)));
+Object.keys(MODELS).forEach(k => $("f-m").appendChild(new Option(MODELS[k], k)));
+function fillCols(sel) {
+  const s = $("f-col"); s.textContent = "";
+  state.areas.forEach(a => { const g = document.createElement("optgroup"); g.label = a.name; a.cols.forEach(c => g.appendChild(new Option(c.name, c.id))); s.appendChild(g); });
+  s.value = sel;
+}
+function openCard(id, colId) {
+  const f = id ? findCard(id) : null; editing = f ? f.card : null;
+  $("f-h").textContent = f ? "Edit card" : "Add card"; $("f-err").textContent = "";
+  $("f-title").value = f ? f.card.t : ""; $("f-k").value = f ? f.card.k : "i"; $("f-p").value = f ? f.card.p : 1; $("f-m").value = f ? f.card.m : "hub";
+  fillCols(f ? f.col.id : colId); $("f-del").hidden = !f;
+  dlg.showModal(); $("f-title").focus();
+}
+$("f").addEventListener("submit", e => {
+  e.preventDefault();
+  const t = $("f-title").value.trim();
+  if (!t) { $("f-err").textContent = "Enter a title first."; $("f-title").focus(); return; }
+  const target = allCols().find(c => c.id === $("f-col").value);
+  const data = { t, k: $("f-k").value, m: $("f-m").value, p: Number($("f-p").value) };
+  if (editing) {
+    const f = findCard(editing.id); Object.assign(f.card, data);
+    if (target && target !== f.col) target.cards.push(f.col.cards.splice(f.i, 1)[0]);
+  } else if (target) { target.cards.push(Object.assign({ id: "k" + (++state.seq) }, data)); }
+  save(); dlg.close(); render();
+});
+$("f-title").addEventListener("input", () => { $("f-err").textContent = ""; });
+$("f-cancel").addEventListener("click", () => dlg.close());
+$("f-del").addEventListener("click", () => { if (!editing) return; const f = findCard(editing.id); f.col.cards.splice(f.i, 1); save(); dlg.close(); render(); });
+
+$("cf").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("cf-name").value.trim();
+  if (!name) { $("cf-err").textContent = "Enter a name first."; $("cf-name").focus(); return; }
+  const a = state.areas.find(x => x.id === addingTo); if (a) a.cols.push({ id: "c" + (++state.seq), name, cards: [] });
+  save(); cdlg.close(); render();
+});
+$("cf-name").addEventListener("input", () => { $("cf-err").textContent = ""; });
+$("cf-cancel").addEventListener("click", () => cdlg.close());
+
+main.addEventListener("click", e => {
+  const add = e.target.closest("[data-add]"); if (add) return openCard(null, add.dataset.add);
+  const ac = e.target.closest("[data-addcol]");
+  if (ac) { addingTo = ac.dataset.addcol; $("cf-name").value = ""; $("cf-err").textContent = ""; cdlg.showModal(); $("cf-name").focus(); return; }
+  const card = e.target.closest(".card"); if (card) openCard(card.dataset.id);
+});
+main.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("card")) { e.preventDefault(); openCard(e.target.dataset.id); }
+});
+
+main.addEventListener("dragstart", e => {
+  const card = e.target.closest && e.target.closest(".card"); if (!card) return;
+  dragId = card.dataset.id; card.classList.add("drag");
+  e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragId);
+});
+main.addEventListener("dragend", () => { dragId = null; document.querySelectorAll(".drag,.over").forEach(x => x.classList.remove("drag", "over")); });
+main.addEventListener("dragover", e => {
+  const col = e.target.closest && e.target.closest(".col"); if (!col || !dragId) return;
+  e.preventDefault();
+  document.querySelectorAll(".over").forEach(x => { if (x !== col) x.classList.remove("over"); });
+  col.classList.add("over");
+});
+main.addEventListener("drop", e => {
+  const colEl = e.target.closest && e.target.closest(".col"); if (!colEl || !dragId) return;
+  e.preventDefault();
+  const f = findCard(dragId), dst = allCols().find(c => c.id === colEl.dataset.col);
+  if (f && dst && f.col !== dst) { dst.cards.push(f.col.cards.splice(f.i, 1)[0]); save(); }
+  dragId = null; render();
+});
+
+$("export").addEventListener("click", () => {
+  let n = 0; const out = ["# Longevity platform board", ""];
+  state.areas.forEach(a => {
+    out.push("## " + a.name, "", a.note, "");
+    a.cols.forEach(c => {
+      n++; out.push("### " + String(n).padStart(2, "0") + " " + c.name, "");
+      c.cards.forEach(k => out.push("- [" + TYPES[k.k] + "] " + k.t + " (" + MODELS[k.m] + ", phase " + k.p + ")"));
+      out.push("");
+    });
+  });
+  const url = URL.createObjectURL(new Blob([out.join("\n")], { type: "text/markdown" }));
+  const a = document.createElement("a"); a.href = url; a.download = "longevity-platform-board.md";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+let armed = null;
+$("reset").addEventListener("click", () => {
+  const b = $("reset");
+  if (!armed) { b.textContent = "Confirm reset"; armed = setTimeout(() => { armed = null; b.textContent = "Reset board"; }, 3000); return; }
+  clearTimeout(armed); armed = null; b.textContent = "Reset board";
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  state = seed(); flt.area = "all"; renderAreas(); render();
+});
+
+function setTheme(t) { document.documentElement.dataset.theme = t; $("theme").textContent = t === "dark" ? "Light mode" : "Dark mode"; }
+$("theme").addEventListener("click", () => {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  setTheme(t); try { localStorage.setItem("longevity-theme", t); } catch (e) {}
+});
+setTheme(document.documentElement.dataset.theme || "light");
+
+renderAreas(); render();
+</script>
+</body>
+</html>
